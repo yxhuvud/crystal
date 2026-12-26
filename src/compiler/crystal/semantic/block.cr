@@ -3,7 +3,7 @@ class Crystal::Block
   # check `bar` against the block signature and reuse it directly. Otherwise,
   # turn the block into a ProcLiteral and infer its type.
   # Return checking is left to the call's match context.
-  def capture(call, parameters, fun_args, output, output_type, *, may_inline = false) : ASTNode
+  def capture(call, parameters, *, expected_return_type : Type?, force_nil : Bool, may_inline = false) : ASTNode
     if fun_literal = self.fun_literal
       return fun_literal
     end
@@ -12,14 +12,15 @@ class Crystal::Block
       parameters.check_proc_arg(call_block_arg, call)
       fun_literal = call_block_arg
     else
+      fun_args = parameters.proc_args(call.program)
       # Inline and captured visits must not overwrite each other's nested
       # block variables, regardless of which overload is visited first (#18204).
       capture_body = visited? || may_inline ? body.clone : body
       a_def = captured_def(call, fun_args, parameters.unpack_type, capture_body)
       fun_literal = ProcLiteral.new(a_def).at(call)
-      fun_literal.expected_return_type = output_type if output_type
+      fun_literal.expected_return_type = expected_return_type if expected_return_type
       fun_literal.from_block = true
-      fun_literal.force_nil = true unless output
+      fun_literal.force_nil = force_nil
       fun_literal.accept call.parent_visitor
     end
 

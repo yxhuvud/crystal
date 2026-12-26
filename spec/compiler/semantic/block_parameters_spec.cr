@@ -1,6 +1,15 @@
 require "../../spec_helper"
 
 describe Crystal::BlockParameters do
+  it "keeps one tuple input in the proc type when the block unpacks it" do
+    program = Program.new
+    tuple = program.tuple_of([program.int32, program.char])
+    block = Block.new([Var.new("x"), Var.new("y")])
+    parameters = BlockParameters.new(block, [Var.new("yielded", tuple)])
+
+    parameters.proc_type(program, program.bool).should eq(program.proc_of([tuple, program.bool]))
+  end
+
   it "propagates later yield variable widening into the parameter and block result" do
     program = Program.new
     yield_var = Var.new("yielded", program.int32)
