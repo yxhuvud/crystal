@@ -11,13 +11,13 @@ module Crystal
 
     # Reuse the implementation, but check its return against every match.
     def capture(parameters : BlockParameters, *, may_inline : Bool) : Type
-      fun_args = parameters.proc_args(program)
       expected_type = expected_capture_return_type
-      literal = @block.capture(@call, parameters, fun_args, @output, expected_type, may_inline: may_inline)
+      literal = @block.capture(@call, parameters, expected_return_type: expected_type,
+        force_nil: @output.nil?, may_inline: may_inline)
       proc_type = if inferred = literal.type?
-                    check_captured_return(inferred, fun_args, expected_type)
+                    check_captured_return(inferred, parameters, expected_type)
                   else
-                    fallback_proc_type(fun_args)
+                    fallback_proc_type(parameters)
                   end
       observe_capture if @output
       proc_type
@@ -69,7 +69,7 @@ module Crystal
       type.virtual_type
     end
 
-    private def check_captured_return(proc_type, fun_args, expected_type)
+    private def check_captured_return(proc_type, parameters, expected_type)
       block_type = proc_type.as(ProcInstanceType).return_type
       output = @output
       return proc_type unless output
@@ -80,7 +80,7 @@ module Crystal
         if output.is_a?(ASTNode) && !output.is_a?(Underscore) && block_type.no_return?
           block_type = lookup_type(output).virtual_type
           apply_return_type(expected_type || block_type)
-          return program.proc_of(fun_args, block_type)
+          return parameters.proc_type(program, block_type)
         end
         @call.raise "expected block to return #{output}, not #{block_type}"
       elsif expected_type
@@ -94,19 +94,19 @@ module Crystal
 
     # The captured proc may not have a type yet. Use the declared return
     # restriction when possible so inference can continue.
-    private def fallback_proc_type(fun_args)
+    private def fallback_proc_type(parameters)
       output = @output
       unless output
         @block.body.type = program.void
         @block.type = program.void
-        return program.proc_of(fun_args, program.void)
+        return parameters.proc_type(program, program.void)
       end
 
       if !@match.def.free_var?(output) && output.is_a?(ASTNode) && !output.is_a?(Underscore)
         type = lookup_type(output).virtual_type
         type = program.nil if type.void?
         apply_return_type(type)
-        program.proc_of(fun_args, type)
+        parameters.proc_type(program, type)
       else
         cant_infer_return_type
       end

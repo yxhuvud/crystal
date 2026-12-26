@@ -51,6 +51,13 @@ module Crystal
       end
     end
 
+    # Build the proc type from the yield variables and the given return type.
+    # `Program#proc_of` reads only the input types, so we can skip allocating
+    # the named `Arg` nodes that `proc_args` builds for a new proc literal.
+    def proc_type(program, return_type) : Type
+      program.proc_of(@yield_vars || [] of Var, return_type)
+    end
+
     # A block like `|x, y|` can unpack a single tuple. The proc still takes
     # one argument, so we unpack it inside the proc body.
     def proc_args(program) : Array(Arg)

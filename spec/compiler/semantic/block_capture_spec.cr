@@ -37,7 +37,7 @@ describe "Block capture" do
     parameters = BlockParameters.new(block, nil)
 
     # No visitor is installed: reuse must not visit a new implementation.
-    captured = block.capture(Call.new("foo"), parameters, [] of Arg, nil, nil)
+    captured = block.capture(Call.new("foo"), parameters, expected_return_type: nil, force_nil: true)
 
     captured.should be(existing)
     block.fun_literal.should be(existing)
