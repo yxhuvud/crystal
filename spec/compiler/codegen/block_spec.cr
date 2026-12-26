@@ -1445,6 +1445,62 @@ describe "Code gen: block" do
       CRYSTAL
   end
 
+  it "preserves nested block variables when receiver widening adds an inline overload" do
+    run(<<-CRYSTAL).to_i.should eq(12)
+      require "prelude"
+
+      class Parent
+        def f(&block : -> Int32)
+          block.call
+        end
+      end
+
+      class Child < Parent
+        def f(&block : -> Int32)
+          2
+        end
+      end
+
+      receiver = Parent.new
+      result = 0
+      2.times do
+        result = result * 10 + receiver.f { 1.tap { |i| i } }
+        receiver = Child.new
+      end
+      result
+      CRYSTAL
+  end
+
+  it "keeps tuple unpacking local to the proc when receiver widening adds an inline overload" do
+    run(<<-CRYSTAL).to_i.should eq(32)
+      require "prelude"
+
+      class Parent
+        def f(&block : {Int32, Int32} -> Int32)
+          block.call({1, 2})
+        end
+      end
+
+      class Child < Parent
+        def f(&block : {Int32, Int32} -> Int32)
+          2
+        end
+      end
+
+      receiver = Parent.new
+      result = 0
+      2.times do
+        value = receiver.f do |x, y|
+          sum = x + y
+          sum
+        end
+        result = result * 10 + value
+        receiver = Child.new
+      end
+      result
+      CRYSTAL
+  end
+
   it "auto-unpacks tuple" do
     run(<<-CRYSTAL).to_i.should eq((1 + 2) * 4)
       def foo

@@ -1030,6 +1030,10 @@ module Crystal
       return false if node.visited?
 
       node.visited = true
+      # A wider receiver can introduce an inline overload after capture. Don't
+      # overwrite the proc's nested block variables on this first inline visit.
+      literal = node.fun_literal
+      node.body = node.body.clone if literal.is_a?(ProcLiteral) && literal.from_block?
       node.context = current_non_block_context
 
       before_block_vars = node.vars.try(&.dup) || MetaVars.new

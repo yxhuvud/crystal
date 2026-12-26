@@ -10,10 +10,10 @@ module Crystal
     end
 
     # Reuse the implementation, but check its return against every match.
-    def capture(parameters : BlockParameters, *, may_inline : Bool) : Type
+    def capture(parameters : BlockParameters) : Type
       fun_args = parameters.proc_args(program)
       expected_type = expected_capture_return_type
-      literal = @block.capture(@call, parameters, fun_args, @output, expected_type, may_inline: may_inline)
+      literal = @block.capture(@call, parameters, fun_args, @output, expected_type)
       proc_type = if inferred = literal.type?
                     check_captured_return(inferred, fun_args, expected_type)
                   else
